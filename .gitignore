@@ -211,3 +211,6 @@ data/
 *.npy
 cache/
 ablation_results/
+
+error_log.txt
+logs/*.log
