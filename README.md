@@ -1,342 +1,106 @@
-## Title
-**Oscillatory Bifurcation Generative Adversarial Network (OB-GAN) for Multivariate Time Series Augmentation**
+# Oscillatory BifurcationGAN (OB-GAN)
 
-## Description
+[![DOI](https://img.shields.io/badge/DOI-10.1007%2Fs41060--026--01141--6-blue)](https://doi.org/10.1007/s41060-026-01141-6)
 
-This repository contains a comprehensive framework for time series data augmentation using novel Generative Adversarial Network architectures. The core innovation is the **Oscillatory BifurcationGAN**, which combines dynamical systems theory with deep learning to generate high-quality synthetic time series data. The framework implements 7 state-of-the-art GAN variants for comprehensive benchmarking:
+Synthetic time series that keep their oscillations and regime shifts. OB-GAN embeds **coupled phase oscillators** and **Hopf-bifurcation amplitude dynamics** in a GAN generator, so rhythmic and tipping-point behaviour is built into the model instead of having to be discovered by it.
 
-1. **Oscillatory BifurcationGAN** (Our novel architecture)
-2. Vanilla GAN
-3. WGAN-GP
-4. TTS-GAN (Time Series Synthesis GAN)
-5. SigWGAN (Signature WGAN)
-6. sisVAE (Simplified Variational Autoencoder)
-7. VAE-GAN
+This repository holds the model, six baselines and the full experimental pipeline (benchmark, ablation and training-dynamics studies) for the paper:
 
-The models are evaluated on 3 diverse real-world datasets:
-- **Jena Climate Data**: Temperature time series with seasonal patterns
-- **USDT Cryptocurrency Data**: Financial time series with 5 features (OHLCV)
-- **Humidity Sensor Data**: Environmental sensor readings with daily cycles
+> A. Okhuese Victor and T. Ward. *OB-GAN: A Novel Approach to Modeling Oscillatory Latent Dynamics for Enhancing Realistic Time-Series Generation.* International Journal of Data Science and Analytics, Springer, 2026. [doi:10.1007/s41060-026-01141-6](https://doi.org/10.1007/s41060-026-01141-6)
 
-## Dataset Information
+## How it works
 
-### 1. Jena Climate Dataset
-- **Source**: Max Planck Institute for Biogeochemistry
-- **Description**: Daily minimum temperatures recorded in Jena, Germany
-- **Characteristics**: Univariate time series with strong seasonal patterns
-- **Length**: 5,000+ time points
-- **Preprocessing**: StandardScaler normalization
+Each `OscillatoryBifurcationLayer` projects the hidden state onto *n* oscillators and evolves them step by step:
 
-### 2. USDT Cryptocurrency Dataset
-- **Source**: Cryptocurrency exchange data
-- **Description**: USDT-USD trading data with OHLCV (Open, High, Low, Close, Volume)
-- **Characteristics**: Multivariate (5 features), stablecoin with small variations
-- **Length**: Variable (synthetic fallback available)
-- **Preprocessing**: MinMaxScaler normalization
+- **Phase** follows Kuramoto-style coupling: `dθ = ω + K·Σ sin(θ_j − θ_i)` with learnable natural frequencies `ω` and coupling matrix `K`.
+- **Amplitude** follows the Hopf normal form: `dr = (μ − decay)·r − r³` with a learnable bifurcation parameter `μ`. When `μ` crosses zero, steady behaviour gives way to a stable oscillation.
 
-### 3. Humidity Sensor Dataset
-- **Source**: Environmental sensor network
-- **Description**: Relative humidity readings from plant sensors
-- **Characteristics**: Univariate, daily cycles with random events
-- **Length**: 10,000+ time points
-- **Preprocessing**: StandardScaler normalization
+The generator stacks a noise MLP, temporal convolutions and two oscillatory layers. The discriminator combines convolutional and bidirectional-LSTM features.
 
-## Code Information
+## Models
 
-### Directory Structure
+| Model | Type |
+|---|---|
+| **Oscillatory BifurcationGAN** | Proposed |
+| Vanilla GAN, WGAN-GP | GAN baselines |
+| TTS-GAN | Transformer/LSTM time-series GAN |
+| SigWGAN | Signature-based Wasserstein GAN |
+| sisVAE, VAE-GAN | Variational baselines |
 
-O-BGAN2.0/
-- ├── config.py # Configuration parameters
-- ├── data_loader.py # Data loading and preprocessing
-- ├── models.py # All GAN model architectures
-- ├── gan_framework.py # Training framework with history tracking
-- ├── evaluation.py # Comprehensive evaluation metrics
-- ├── training_dynamics.py # Training dynamics visualization
-- ├── ablation_study.py # Component ablation analysis
-- ├── visualizations.py # Publication-quality figure generation
-- ├── main.py # Main experiment pipeline
-- ├── run.py # Entry point script
-- ├── run_ablation.py # Ablation study runner
-- ├── run_training_analysis.py # Training dynamics analysis
-- ├── generate_figures.py # Paper figure generation
-- ├── requirements.txt # Dependencies
-- └── README.md # This file
+Datasets: Jena climate (temperature), USDT–USD (OHLCV) and plant-sensor humidity. Metrics: FID, MMD, Wasserstein, JS divergence, KS, autocorrelation (ACF) and power-spectrum (PSD) similarity.
 
+## Quick start
 
-### Key Components
-
-#### `config.py`
-Central configuration management with dataclasses. Controls all hyperparameters including:
-- Model architectures (hidden dimensions, layers)
-- Training parameters (learning rates, batch sizes)
-- Bifurcation dynamics (Hopf parameters, oscillator coupling)
-- Evaluation metrics (FID, MMD, Wasserstein, etc.)
-
-#### `models.py`
-Implements 7 GAN architectures:
-- **OscillatoryBifurcationGenerator**: Novel architecture with coupled oscillators and Hopf bifurcation dynamics
-- **VanillaGenerator**: Standard MLP-based generator
-- **WGANGenerator**: WGAN-GP generator with gradient penalty
-- **TTSGenerator**: LSTM-based time series generator
-- **SigWGANGenerator**: Signature method-based generator
-- **sisVAE**: Simplified variational autoencoder
-- **VAEGANGenerator**: Hybrid VAE-GAN architecture
-
-#### `gan_framework.py`
-Training framework with:
-- Mixed precision training (AMP)
-- Gradient penalty computation
-- History tracking (losses, gradient norms)
-- Checkpoint saving/loading
-- Multi-seed training support
-
-#### `evaluation.py`
-Comprehensive evaluation metrics:
-- **Distribution metrics**: JS Divergence, KS Statistic, Wasserstein Distance
-- **Temporal metrics**: ACF Similarity, PSD Similarity
-- **Quality metrics**: FID, MMD
-- **Composite score**: Weighted combination of all metrics
-
-#### `training_dynamics.py`
-Training analysis tools:
-- Loss curves with confidence intervals
-- Gradient norm evolution
-- Failure rate analysis
-- Convergence speed comparison
-- Stability heatmaps
-
-#### `visualizations.py`
-Publication-quality figure generation:
-- Time series comparison plots
-- Distribution analysis (histograms + KDE)
-- Temporal dynamics (ACF, PSD, phase space)
-- Model comparison bar charts
-- Radar charts for multi-metric comparison
-- t-SNE manifold visualization
-
-## Usage Instructions
-
-### Installation
-
-1. **Clone the repository**
 ```bash
-git clone https://github.com/yourusername/O-BGAN2.0.git
-cd O-BGAN2.0
-
-2. **Create virtual environment**
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-3. **Install dependencies**
+git clone https://github.com/avokhuese/Oscillatory-BifurcationGAN.git
+cd Oscillatory-BifurcationGAN
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-4. **Quick start**
-python run.py --quick
+python run.py --setup                  # prepare folders and data
+python run.py --quick                  # short smoke run
+python run.py                          # full benchmark
+python run_ablation.py                 # component ablation
+python run_training_analysis.py        # training-dynamics analysis
+python generate_figures.py             # paper figures
+```
 
-5. **Full benchmark**
-python run.py
+Use the model directly:
 
-6. **Ablation Study**
-python run_ablation.py
+```python
+import torch
+from config import config
+from models import create_model
 
-7. **Training Dynamics Analysis**
-python run_training_analysis.py
+G, D = create_model("oscillatory_bifurcation_gan", n_features=3, seq_len=24, device=torch.device("cpu"))
+samples = G(torch.randn(16, config.LATENT_DIM))   # (16, 24, 3)
+```
 
+## Repository layout
 
-8. **Generate Figures**
-python generate_figures.py
+| File | Purpose |
+|---|---|
+| `config.py` | All hyperparameters (architecture, Hopf/oscillator parameters, training, metrics) |
+| `models.py` | OB-GAN and baseline architectures, `create_model()` |
+| `gan_framework.py`, `trainers.py` | Training loops with history tracking |
+| `data_loader.py` | Dataset loading and windowing |
+| `evaluation.py`, `metrics.py` | Fidelity metrics |
+| `ablation_study.py`, `training_dynamics.py` | Ablation and training-dynamics studies |
+| `visualizations.py`, `generate_figures.py` | Figures |
+| `results/` | Outputs of an exploratory run on the humidity dataset only; see the paper for the full results |
 
-9. # Acknowledgments
-- Max Planck Institute for Biogeochemistry for the Jena Climate Data
+## Results
 
-- Cryptocurrency exchanges for providing USDT trading data
+The paper reports the full benchmark across all datasets. The files in `results/` come from a single exploratory humidity run and are kept for reproducibility; they are not the paper's headline results.
 
-- The open-source community for PyTorch, scikit-learn, and other libraries
-# Citation
+## The BifurcationGAN family
+
+| Repository | What it contains |
+|---|---|
+| [Oscillatory-BifurcationGAN](https://github.com/avokhuese/Oscillatory-BifurcationGAN) | OB-GAN (coupled oscillators + Hopf dynamics), 6 baselines, ablation and training-dynamics studies |
+| [Univariate-BifurcationGAN](https://github.com/avokhuese/Univariate-BifurcationGAN) | BifurcationGAN benchmark on 15 univariate aeon datasets, incl. a Diffusion-TS comparison |
+| [Multivariate-BifurcationGAN](https://github.com/avokhuese/Multivariate-BifurcationGAN) | BifurcationGAN benchmark on 15 multivariate aeon datasets |
+| [bifurcationGAN](https://github.com/avokhuese/bifurcationGAN) | Original exploratory notebook and pretrained weights |
+
+## Citation
+
+```bibtex
 @article{okhuese2026obgan,
-  title={OB-GAN: A Novel Approach to Modeling Oscillatory Latent Dynamics for Enhancing Realistic Time-Series Generation},
-  author={Okhuese Victor, Alexander and Ward, Tomas},
-  journal={International Journal of Data Science and Analytics},
-  year={2026},
-  publisher={Springer},
-  doi={10.1007/s41060-026-01141-6}
+  title     = {OB-GAN: A Novel Approach to Modeling Oscillatory Latent Dynamics for Enhancing Realistic Time-Series Generation},
+  author    = {Okhuese Victor, Alexander and Ward, Tomas},
+  journal   = {International Journal of Data Science and Analytics},
+  year      = {2026},
+  publisher = {Springer},
+  doi       = {10.1007/s41060-026-01141-6}
 }
+```
 
-# Contact
-For questions or collaborations
+## Acknowledgements
 
-- Email: avokhuese@gmail.com or alexander.victor4@mail.dcu.ie
+Max Planck Institute for Biogeochemistry for the Jena climate data, and the PyTorch and scikit-learn communities.
 
-- Github: @avokhuese
+## Commercial use
 
-=======
-# Oscillatory BifurcationGAN: Advanced Time Series Augmentation Framework
+The code is released under the licence in this repository. For production use (hosted training, a maintained Python package, privacy/fidelity reporting, or a paid pilot on your own data), contact the author via the [GitHub profile](https://github.com/avokhuese).
 
-## 📋 Title
-**Oscillatory Bifurcation Generative Adversarial Network (O-BGAN) for Multivariate Time Series Augmentation**
-
-## 📝 Description
-
-This repository contains a comprehensive PhD-level framework for time series data augmentation using novel Generative Adversarial Network architectures. The core innovation is the **Oscillatory BifurcationGAN**, which combines dynamical systems theory with deep learning to generate high-quality synthetic time series data. The framework implements 7 state-of-the-art GAN variants for comprehensive benchmarking:
-
-1. **Oscillatory BifurcationGAN** (Our novel architecture)
-2. Vanilla GAN
-3. WGAN-GP
-4. TTS-GAN (Time Series Synthesis GAN)
-5. SigWGAN (Signature WGAN)
-6. sisVAE (Simplified Variational Autoencoder)
-7. VAE-GAN
-
-The models are evaluated on 3 diverse real-world datasets:
-- **Jena Climate Data**: Temperature time series with seasonal patterns
-- **USDT Cryptocurrency Data**: Financial time series with 5 features (OHLCV)
-- **Humidity Sensor Data**: Environmental sensor readings with daily cycles
-
-## 📊 Dataset Information
-
-### 1. Jena Climate Dataset
-- **Source**: Max Planck Institute for Biogeochemistry
-- **Description**: Daily minimum temperatures recorded in Jena, Germany
-- **Characteristics**: Univariate time series with strong seasonal patterns
-- **Length**: 5,000+ time points
-- **Preprocessing**: StandardScaler normalization, sequence length 24
-
-### 2. USDT Cryptocurrency Dataset
-- **Source**: Cryptocurrency exchange data
-- **Description**: USDT-USD trading data with OHLCV (Open, High, Low, Close, Volume)
-- **Characteristics**: Multivariate (5 features), stablecoin with small variations
-- **Length**: Variable (synthetic fallback available)
-- **Preprocessing**: MinMaxScaler normalization, sequence length 24
-
-### 3. Humidity Sensor Dataset
-- **Source**: Environmental sensor network
-- **Description**: Relative humidity readings from plant sensors
-- **Characteristics**: Univariate, daily cycles with random events
-- **Length**: 10,000+ time points
-- **Preprocessing**: StandardScaler normalization, sequence length 24
-
-## 💻 Code Information
-
-### Directory Structure
-
-O-BGAN2.0/
-- ├── config.py # Configuration parameters
-- ├── data_loader.py # Data loading and preprocessing
-- ├── models.py # All GAN model architectures
-- ├── gan_framework.py # Training framework with history tracking
-- ├── evaluation.py # Comprehensive evaluation metrics
-- ├── training_dynamics.py # Training dynamics visualization
-- ├── ablation_study.py # Component ablation analysis
-- ├── visualizations.py # Publication-quality figure generation
-- ├── main.py # Main experiment pipeline
-- ├── run.py # Entry point script
-- ├── run_ablation.py # Ablation study runner
-- ├── run_training_analysis.py # Training dynamics analysis
-- ├── generate_figures.py # Paper figure generation
-- ├── requirements.txt # Dependencies
-- └── README.md # This file
-
-
-### Key Components
-
-#### `config.py`
-Central configuration management with dataclasses. Controls all hyperparameters including:
-- Model architectures (hidden dimensions, layers)
-- Training parameters (learning rates, batch sizes)
-- Bifurcation dynamics (Hopf parameters, oscillator coupling)
-- Evaluation metrics (FID, MMD, Wasserstein, etc.)
-
-#### `models.py`
-Implements 7 GAN architectures:
-- **OscillatoryBifurcationGenerator**: Novel architecture with coupled oscillators and Hopf bifurcation dynamics
-- **VanillaGenerator**: Standard MLP-based generator
-- **WGANGenerator**: WGAN-GP generator with gradient penalty
-- **TTSGenerator**: LSTM-based time series generator
-- **SigWGANGenerator**: Signature method-based generator
-- **sisVAE**: Simplified variational autoencoder
-- **VAEGANGenerator**: Hybrid VAE-GAN architecture
-
-#### `gan_framework.py`
-Training framework with:
-- Mixed precision training (AMP)
-- Gradient penalty computation
-- History tracking (losses, gradient norms)
-- Checkpoint saving/loading
-- Multi-seed training support
-
-#### `evaluation.py`
-Comprehensive evaluation metrics:
-- **Distribution metrics**: JS Divergence, KS Statistic, Wasserstein Distance
-- **Temporal metrics**: ACF Similarity, PSD Similarity
-- **Quality metrics**: FID, MMD
-- **Composite score**: Weighted combination of all metrics
-
-#### `training_dynamics.py`
-Training analysis tools:
-- Loss curves with confidence intervals
-- Gradient norm evolution
-- Failure rate analysis
-- Convergence speed comparison
-- Stability heatmaps
-
-#### `visualizations.py`
-Publication-quality figure generation:
-- Time series comparison plots
-- Distribution analysis (histograms + KDE)
-- Temporal dynamics (ACF, PSD, phase space)
-- Model comparison bar charts
-- Radar charts for multi-metric comparison
-- t-SNE manifold visualization
-
-## 🚀 Usage Instructions
-
-### Installation
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/yourusername/O-BGAN2.0.git
-cd O-BGAN2.0
-
-#Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-#Install dependencies
-pip install -r requirements.txt
-
-#Quick start
-python run.py --quick
-
-#Full benchmark
-python run.py
-
-#Ablation Study
-python run_ablation.py
-
-#Training Dynamics Analysis
-python run_training_analysis.py
-
-
-#Generate Figures
-python generate_figures.py
-
-# Acknowledgments
-- Max Planck Institute for Biogeochemistry for the Jena Climate Data
-
-- Cryptocurrency exchanges for providing USDT trading data
-
-- The open-source community for PyTorch, scikit-learn, and other libraries
-# Citation
-@article{avokhuese2026,
-  title={Oscillatory Bifurcation Generative Adversarial Networks for Time Series Augmentation},
-  author={Alexander Okhuese Victor},
-  journal={arXiv preprint},
-  year={2026}
-}
-
-# Contact
-For questions or collaborations
-
-- Email: avokhuese@gmail.com or alexander.victor4@mail.dcu.ie
-- Github: @avokhuese
->>>>>>> 2f81c12 (Initial commit: OBGAN implementation and experiments)
+Licence: CC0 1.0 (see `LICENSE`).
